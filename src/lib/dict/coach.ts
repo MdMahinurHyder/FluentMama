@@ -1,0 +1,20 @@
+import type { Entry } from "./common";
+export const coach: Record<string, Entry> = {
+  "co.title": ["AI Coach", "এআই কোচ"], "co.sub": ["Ask questions, practise real conversations and speak out loud. Mama corrects you kindly.", "প্রশ্ন করুন, বাস্তব কথোপকথন অনুশীলন করুন এবং জোরে কথা বলুন। মামা আপনাকে আন্তরিকভাবে শুধরে দেবে।"],
+  "co.m.ask": ["Ask", "প্রশ্ন"], "co.m.role": ["Role-play", "অভিনয়"], "co.m.speak": ["Speak", "কথা বলুন"],
+  "co.sc.interview": ["Job interview", "চাকরির ইন্টারভিউ"], "co.sc.shopping": ["Shopping", "কেনাকাটা"], "co.sc.presentation": ["Presentation", "উপস্থাপনা"],
+  "co.hi.ask": ["Hi! I am Mama. Ask me anything about English, or write a sentence and I will check it.", "হ্যালো! আমি মামা। ইংরেজি নিয়ে যা খুশি জিজ্ঞেস করুন, অথবা একটি বাক্য লিখুন, আমি যাচাই করে দেব।"],
+  "co.hi.interview": ["Good morning. Please sit down. Tell me about yourself.", "সুপ্রভাত। বসুন। আপনার নিজের সম্পর্কে বলুন।"],
+  "co.hi.shopping": ["Hello! Welcome to our shop. What are you looking for today?", "হ্যালো! আমাদের দোকানে স্বাগতম। আজ আপনি কী খুঁজছেন?"],
+  "co.hi.presentation": ["Welcome! Please introduce the topic of your presentation.", "স্বাগতম! আপনার উপস্থাপনার বিষয়টি পরিচয় করিয়ে দিন।"],
+  "co.hi.speak": ["Hi! Press the microphone and say something in English. I will answer you out loud.", "হ্যালো! মাইক্রোফোনে চাপ দিয়ে ইংরেজিতে কিছু বলুন। আমি জোরে উত্তর দেব।"],
+  "co.ph": ["Type in English or Bangla…", "ইংরেজি বা বাংলায় লিখুন…"], "co.send": ["Send", "পাঠান"], "co.mic": ["Speak", "বলুন"], "co.stop": ["Stop", "থামান"],
+  "co.listening": ["Listening… speak now", "শুনছি… এখন বলুন"], "co.thinking": ["Mama is thinking…", "মামা ভাবছে…"], "co.speaking": ["Mama is speaking…", "মামা বলছে…"],
+  "co.readAloud": ["Read replies aloud", "উত্তর জোরে পড়ে শোনান"], "co.talk": ["Hands-free talk", "হ্যান্ডস-ফ্রি কথোপকথন"],
+  "co.showBn": ["Show in Bangla", "বাংলায় দেখুন"], "co.hideBn": ["Hide Bangla", "বাংলা লুকান"], "co.listenEn": ["Listen", "শুনুন"], "co.listenBn": ["Listen in Bangla", "বাংলায় শুনুন"],
+  "co.fix": ["Corrections for your message", "আপনার বার্তার সংশোধন"], "co.better": ["Better", "ঠিক রূপ"], "co.why": ["Why", "কারণ"], "co.savedM": ["Saved to Mistakes", "ভুলসমূহে সংরক্ষিত"],
+  "co.ai": ["AI", "এআই"], "co.offline": ["Offline practice mode", "অফলাইন অনুশীলন মোড"], "co.offlineHint": ["Add your AI key to get full answers (see the README).", "পূর্ণ উত্তর পেতে আপনার এআই কী যোগ করুন (README দেখুন)।"],
+  "co.noMic": ["Speech recognition is not supported in this browser. Use Chrome or Edge, or type your message.", "এই ব্রাউজারে কথা চেনার সুবিধা নেই। Chrome বা Edge ব্যবহার করুন, অথবা লিখে পাঠান।"],
+  "co.micBlocked": ["Microphone permission is needed. Allow it in your browser settings.", "মাইক্রোফোনের অনুমতি দরকার। ব্রাউজারের সেটিংসে অনুমতি দিন।"],
+  "co.new": ["New chat", "নতুন চ্যাট"], "co.you": ["You", "আপনি"], "co.mama": ["Mama", "মামা"], "co.mode": ["Mode", "মোড"], "co.scenario": ["Scenario", "পরিস্থিতি"],
+};
