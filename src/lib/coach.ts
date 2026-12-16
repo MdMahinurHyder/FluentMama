@@ -2,16 +2,17 @@ export type Mode = "ask" | "roleplay" | "speak";
 export type Correction = { wrong: string; right: string; topic: string; why: string; whyBn: string };
 export type Checker = "ai" | "languagetool" | "rules";
 export type Check = { corrected: string; corrections: Correction[]; checker: Checker };
-export type CoachReply = { reply: string; replyBn: string; corrections: Correction[]; corrected: string; checker: Checker; source: "ai" | "offline" };
+export type AiError = { status: number; message: string };
+export type CoachReply = { reply: string; replyBn: string; corrections: Correction[]; corrected: string; checker: Checker; source: "ai" | "offline"; aiError?: AiError };
 
 const IRREG: Record<string, string> = { go: "goes", do: "does", have: "has" };
 const third = (v: string) => IRREG[v] ?? (/[^aeiou]y$/.test(v) ? v.slice(0, -1) + "ies" : /(s|sh|ch|x|z)$/.test(v) ? v + "es" : v + "s");
 const BASE: Record<string, string> = { goes: "go", does: "do", has: "have" };
-const base = (v: string) => BASE[v] ?? (v.endsWith("ies") ? v.slice(0, -3) + "y" : v.endsWith("es") && /(s|sh|ch|x|z)es$/.test(v) ? v.slice(0, -2) : v.slice(0, -1));
+const base = (v: string) => BASE[v] ?? (v.endsWith("ies") ? v.slice(0, -3) + "y" : /(s|sh|ch|x|z)es$/.test(v) ? v.slice(0, -2) : v.slice(0, -1));
 const PAST: Record<string, string> = { go: "went", eat: "ate", see: "saw", buy: "bought", come: "came" };
 
 type Rule = { re: RegExp; fix: (m: RegExpMatchArray) => string; topic: string; why: string; whyBn: string };
-// Last-resort rules, used only when no AI and no LanguageTool is available.
+// Last-resort rules, used only when there is no AI and LanguageTool is unreachable.
 const RULES: Rule[] = [
   { re: /(^|[\s"(])i(?=[\s.,!?']|$)/g, fix: (m) => m[1] + "I", topic: "Capitalization", why: "The word 'I' is always written with a capital letter.", whyBn: "‘I’ সবসময় বড় হাতের অক্ষরে লিখতে হয়।" },
   { re: /\bI am agree\b/i, fix: () => "I agree", topic: "Verbs", why: "'agree' is already a verb, so we do not add 'am'.", whyBn: "‘agree’ নিজেই একটি verb, তাই এর আগে ‘am’ বসে না।" },
@@ -29,7 +30,7 @@ const RULES: Rule[] = [
 export function ruleCheck(text: string): Check {
   let corrected = text; const corrections: Correction[] = [];
   for (const r of RULES) {
-    const m = corrected.match(new RegExp(r.re.source, r.re.flags.replace("g", "")));
+    const m = [...corrected.matchAll(new RegExp(r.re.source, r.re.flags.replace("g", "")))][0];
     if (!m || corrections.length >= 5) continue;
     const right = r.fix(m as RegExpMatchArray);
     corrections.push({ wrong: m[0].trim(), right: right.trim(), topic: r.topic, why: r.why, whyBn: r.whyBn });
@@ -52,6 +53,21 @@ export function offlineReply(check: Check, mode: Mode, scenario: string | undefi
   const list = [...(FOLLOW[key] ?? FOLLOW.ask)];
   if (mode === "speak" && hobby) list.push([`Why do you enjoy ${hobby.toLowerCase()}?`, `আপনি ${hobby} কেন পছন্দ করেন?`]);
   const [fe, fb] = list[turn % list.length];
+
+  // Simple small talk, so even the offline coach answers the most common things.
+  const nm = text.match(/\bmy name is ([A-Za-z]+)/i);
+  const talk: [boolean, string, string][] = [
+    [!!nm, `Nice to meet you, ${nm?.[1] ?? ""}! `, `আপনার সাথে দেখা হয়ে ভালো লাগলো, ${nm?.[1] ?? ""}! `],
+    [/\bhow are you\b|\bhow do you do\b/i.test(text), "I am doing well, thank you! ", "আমি ভালো আছি, ধন্যবাদ! "],
+    [/\bwhat('s| is) your name\b/i.test(text), "My name is Mama. I am your English coach. ", "আমার নাম মামা। আমি আপনার ইংরেজি কোচ। "],
+    [/\bthank(s| you)\b/i.test(text), "You are welcome! ", "আপনাকেও ধন্যবাদ! "],
+    [/\bweather\b/i.test(text), "I cannot see the weather, but I hope it is nice where you are! ", "আমি আবহাওয়া দেখতে পারি না, তবে আশা করি আপনার ওখানে ভালো! "],
+  ];
+  const hit = talk.find((x) => x[0]);
+  if (hit) {
+    const extra = check.corrections.length ? { e: "I also found something to fix. See the corrections below. ", b: "আমি ঠিক করার মতো কিছু পেয়েছি। নিচের সংশোধনগুলো দেখুন। " } : { e: "", b: "" };
+    return { reply: hit[1] + extra.e + fe, replyBn: hit[2] + extra.b + fb };
+  }
   if (mode === "ask" && /\?|\bwhat\b|\bwhy\b|\bhow\b|meaning/i.test(text) && !check.corrections.length)
     return { reply: "I am in offline practice mode, so I can only check your sentences right now. Write a sentence and I will check it. " + fe, replyBn: "আমি এখন অফলাইন অনুশীলন মোডে আছি, তাই শুধু আপনার বাক্য যাচাই করতে পারি। একটি বাক্য লিখুন, আমি যাচাই করে দেব। " + fb };
   if (check.corrections.length) return { reply: `Good try! I found ${check.corrections.length} thing${check.corrections.length > 1 ? "s" : ""} to fix. See the corrections below. ${fe}`, replyBn: `ভালো চেষ্টা! ঠিক করার মতো ${check.corrections.length}টি জিনিস পেয়েছি। নিচে সংশোধনগুলো দেখুন। ${fb}` };

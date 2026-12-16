@@ -1,5 +1,7 @@
 # FluentMama
 
+![CI](https://github.com/MdMahinurHyder/FluentMama/actions/workflows/ci.yml/badge.svg)
+
 **AI-powered, gamified spoken English learning for Bengali speakers.**
 
 FluentMama helps native Bengali speakers learn spoken English through interactive gameplay, a bilingual AI coach, real-life conversation practice and lessons that adapt to each learner's level, goals and interests. The whole interface works in English and Bangla.
@@ -12,6 +14,28 @@ FluentMama helps native Bengali speakers learn spoken English through interactiv
 |---|---|
 | Md. Mahinur Hyder Antor | 2412755642 |
 | Md. Abdullah Al Sayed | 2411439042 |
+
+## For evaluators: where to find the software testing evidence
+
+| What | Where |
+|---|---|
+| Automated test results (green check on every push) | [Actions tab](https://github.com/MdMahinurHyder/FluentMama/actions) → **CI** workflow |
+| CI pipeline definition | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Test code (101 tests in 6 files) | [`tests/`](tests) |
+| Test plan, test cases and bug log | [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) |
+| Code coverage report | [`docs/COVERAGE.md`](docs/COVERAGE.md) |
+| Bug reports found by testing | [`docs/issues/`](docs/issues) |
+
+To re-run the tests on your own computer you only need Node.js 22 and Git. The tests need no database and no API keys:
+
+```bash
+git clone https://github.com/MdMahinurHyder/FluentMama.git
+cd FluentMama
+npm install
+npm test
+```
+
+You should see `6 passed` test files and `101 passed` tests.
 
 ## Screenshots
 
@@ -43,6 +67,7 @@ FluentMama helps native Bengali speakers learn spoken English through interactiv
 | **Learning Words**: search words, meanings and usage | Working |
 | **Mistakes**: why each mistake happened, saved once with a repeat counter | Working |
 | Old pages: AI Tutor, Conversations, Voice Coach, Learning Worlds | Merged: they redirect to the AI Coach or Learning Words |
+| Automated tests and CI (GitHub Actions) | Working: 101 tests, typecheck and build on every push |
 | FastAPI backend and ML engine | Planned |
 
 ## Features
@@ -94,8 +119,8 @@ Every mistake from the Arena and the AI Coach is saved with the reason why it ha
 | Authentication | Supabase Authentication (email and Google) |
 | Speech | Browser Web Speech API, optional text-to-speech service |
 | ML (planned) | scikit-learn, LangGraph |
-| Testing (planned) | Pytest, Vitest, Playwright, Postman |
-| CI / CD (planned) | GitHub Actions |
+| Testing | Vitest (unit and API tests, done), V8 coverage (done); Playwright and React Testing Library (planned); Pytest and Postman (planned, for the backend) |
+| CI | GitHub Actions: typecheck, tests and production build (done) |
 | Deployment (planned) | Vercel (frontend), Render (backend) |
 | UI libraries | Tailwind CSS, Framer Motion, Zustand, Lucide icons |
 
@@ -103,7 +128,7 @@ Every mistake from the Arena and the AI Coach is saved with the reason why it ha
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22 or newer (the Supabase client no longer supports Node 20 and below)
 - A free [Supabase](https://supabase.com) project
 - Optional: an API key from an OpenAI-compatible provider for the AI coach
 
@@ -115,7 +140,16 @@ npm install
 
 ### 2. Add your environment variables
 
-Create a file named `.env.local` in the project root:
+Copy the template, then fill in your own values:
+
+```bash
+# Windows
+copy .env.example .env.local
+# Mac / Linux
+cp .env.example .env.local
+```
+
+`.env.local` looks like this:
 
 ```
 # Required
@@ -135,7 +169,7 @@ AI_TTS_MODEL=tts-1
 AI_TTS_VOICE=nova
 ```
 
-Find the Supabase values in your dashboard under **Connect** and **Project Settings → API Keys**. Never commit this file. When you deploy, add the same variables in your hosting platform's settings.
+Find the Supabase values in your dashboard under **Connect** and **Project Settings → API Keys**. Never commit `.env.local`. When you deploy, add the same variables in your hosting platform's settings.
 
 ### 3. Set up the database
 
@@ -170,10 +204,49 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Create a production build |
 | `npm start` | Run the production build |
 | `npm run lint` | Lint the code |
+| `npm run typecheck` | Check TypeScript types without building |
+| `npm test` | Run all automated tests once |
+| `npm run test:watch` | Re-run tests automatically while you edit |
+| `npm run test:coverage` | Run the tests and print a code coverage table |
+
+## Software testing
+
+Testing is automated with **Vitest** and runs on **GitHub Actions** on every push and pull request to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+**CI pipeline:** install dependencies → type check (`tsc --noEmit`) → run all tests → production build.
+
+**Result:** 6 test files, **101 tests, all passing**. Statement coverage is **50.8%** overall, and the core logic is covered far more: game rules, question generation and the offline grammar checker are at 100% line coverage. See [`docs/COVERAGE.md`](docs/COVERAGE.md) for the full table and what is not covered yet.
+
+| Test file | What it tests | Tests |
+|---|---|---|
+| `tests/arena.test.ts` | XP rewards, timers, level data, progress helpers | 9 |
+| `tests/rounds.test.ts` | Question generation for all 6 games × 5 levels × 2 languages, and question bank integrity | 64 |
+| `tests/arenaStore.test.ts` | XP, level-up, accuracy rule and streak logic | 6 |
+| `tests/coach.test.ts` | Offline grammar checker and coach replies | 10 |
+| `tests/mistakes.test.ts` | Mistake saving, duplicate merging, topic labels | 5 |
+| `tests/api.test.ts` | `/api/coach` and `/api/tts` routes | 7 |
+
+External services (Supabase, the AI provider, LanguageTool) are mocked, so the tests are fast, repeatable and need no keys.
+
+**Bugs found by testing**
+
+| ID | Summary | Status |
+|---|---|---|
+| [BUG-001](docs/issues/ISSUE-001-ruleCheck-typeerror.md) | `ruleCheck` threw a `TypeError` on every call, which broke the offline grammar fallback | Fixed |
+| [BUG-002](docs/issues/ISSUE-002-yesterday-lowercase.md) | The "yesterday" rule lowercases a capital "Yesterday" | Open (low severity) |
+
+The full test plan, 47 automated test cases and 22 manual test cases are in [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md).
 
 ## Project structure
 
 ```
+.github/
+└── workflows/
+    └── ci.yml           # GitHub Actions: typecheck, tests, build
+docs/
+├── TEST-PLAN.md         # test plan, test cases, bug log
+├── COVERAGE.md          # code coverage report
+└── issues/              # bug reports found by testing
 src/
 ├── app/
 │   ├── (auth)/          # login and signup pages
@@ -196,6 +269,9 @@ src/
 └── store/               # Zustand state (onboarding, arena, coach)
 supabase/
 └── schema.sql           # database schema and policies
+tests/                   # Vitest unit and API tests
+vitest.config.ts         # test runner and coverage settings
+.env.example             # template for environment variables (no real keys)
 ```
 
 ## Roadmap
@@ -205,14 +281,19 @@ supabase/
 | 1 | SRS document, database schema and authentication | Done |
 | 2 | Gamified frontend: learning arena, words and mistakes | Done |
 | 3 | AI coach and conversation simulator | Done (adaptive engine in progress) |
-| 4 | CI/CD automated deployment and final testing | Planned |
+| 4 | CI and automated testing | Done (GitHub Actions, 101 tests) |
+| 4 | Automated deployment (Vercel) and final testing | Planned |
+
+## Deployment note
+
+FluentMama has server-side API routes (`/api/coach`, `/api/tts`), so it cannot be hosted as a static site on GitHub Pages. The planned host is Vercel, which runs Next.js as it is. GitHub is used for source control, CI and test evidence.
 
 ## Security notes
 
 - Row-level security is enabled, so each user can read and write only their own data.
 - Only the public (publishable / anon) Supabase key is used in the frontend.
 - AI keys are used only in server-side API routes and are never sent to the browser.
-- `.env.local` is git-ignored.
+- `.env.local` is git-ignored. `.env.example` contains no real keys.
 - The public LanguageTool API allows about 20 requests per minute.
 
 ## License

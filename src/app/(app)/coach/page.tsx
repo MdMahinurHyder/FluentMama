@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { BookmarkCheck, CheckCircle2, GraduationCap, Mic, Send, Settings2, Square, Users, Volume2 } from "lucide-react";
 import { useI18n } from "@/components/i18n/LangProvider";
+import { D } from "@/lib/i18n";
 import { useProfile } from "@/components/layout/ProfileProvider";
 import { offlineCoach, type CoachReply, type Mode } from "@/lib/coach";
 import { saveMistakes, topicLabel } from "@/lib/mistakes";
 import { canSpeak, getPref, getRecognition, loadVoices, setPref, speakSmart, speakText, stopSpeaking, voicesFor } from "@/lib/speech";
 import { useCoach, type Msg, type Scenario } from "@/store/coachStore";
 
+type Health = { configured: boolean; ok?: boolean; model?: string; error?: { status: number; message: string }; suggestions?: string[] };
 const SCEN: Scenario[] = ["interview", "shopping", "presentation"];
 
 export default function Coach() {
@@ -30,6 +32,8 @@ export default function Coach() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceName, setVoiceName] = useState("");
   const [rate, setRate] = useState(0.95);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [aiErr, setAiErr] = useState("");
   const msgsRef = useRef<Msg[]>([]); const loadingRef = useRef(false); const talkRef = useRef(false); const modeRef = useRef<Mode>("ask"); const readRef = useRef(false);
   const keyRef = useRef(key); const scenRef = useRef<Scenario>("interview"); const recRef = useRef<any>(null); const endRef = useRef<HTMLDivElement>(null);
   msgsRef.current = msgs; talkRef.current = talk; modeRef.current = mode; readRef.current = readAloud; keyRef.current = key; scenRef.current = scenario;
@@ -41,6 +45,9 @@ export default function Coach() {
     const p = getPref(); setVoiceName(p.voice); setRate(p.rate);
     return () => { stopSpeaking(); recRef.current?.abort?.(); };
   }, [profile.id]);
+
+  // Ask the server whether the AI is connected, and why not if it is not.
+  useEffect(() => { fetch("/api/coach").then((r) => r.json()).then(setHealth).catch(() => setHealth({ configured: false })); }, []);
 
   // Start every empty conversation with Mama's greeting.
   useEffect(() => {
@@ -79,17 +86,20 @@ export default function Coach() {
     setInput(""); loadingRef.current = true; setLoading(true); stopSpeaking();
     const userMsg: Msg = { id: Date.now(), role: "user", content: v };
     const history = [...msgsRef.current.filter((m) => !m.key), userMsg];
+    const g0 = msgsRef.current.find((m) => m.key);
+    const opening = g0?.key && D[g0.key] ? D[g0.key][0] : ""; // Mama's first line (in English) so the AI knows how the conversation started
     setChat(ck, (m) => [...m, userMsg]);
     let out: CoachReply;
     try {
       const r = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), mode: md, scenario: sc, level: profile.english_level, goal: profile.goal, hobbies: profile.hobbies ?? [], lang }) });
+        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), mode: md, scenario: sc, level: profile.english_level, goal: profile.goal, hobbies: profile.hobbies ?? [], lang, opening, name: profile.full_name }) });
       if (!r.ok) throw new Error("bad");
       out = await r.json();
     } catch { out = offlineCoach(v, md, sc, profile.hobbies?.[0], history.length); }
     setChat(ck, (m) => m.map((x) => (x.id === userMsg.id ? { ...x, corrections: out.corrections, corrected: out.corrected, checker: out.checker, checked: true } : x))
       .concat({ id: Date.now() + 1, role: "assistant", content: out.reply, bn: out.replyBn, source: out.source }));
     loadingRef.current = false; setLoading(false);
+    setAiErr(out.aiError ? `${out.aiError.status || ""} ${out.aiError.message}`.trim() : "");
     if (out.corrections.length) saveMistakes(out.corrections.map((c) => ({ source: "coach" as const, topic: c.topic || "Grammar", wrong: c.wrong, correct: c.right, reasonEn: c.why, reasonBn: c.whyBn }))).catch(() => {});
     if (readRef.current || modeRef.current === "speak") speak(out.reply); else if (talkRef.current) startListening();
   }
@@ -123,7 +133,24 @@ export default function Coach() {
         <button onClick={() => clearChat(key)} className="font-semibold text-brand hover:underline">{t("co.new")}</button>
         {offline ? <span className="rounded-full bg-[#FFF1CC] px-3 py-1 text-xs font-semibold text-[#6B4700]">{t("co.offline")}</span> : hasAi && <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-dark">{t("co.ai")}</span>}
       </div>
-      {offline && <p className="text-sm text-muted">{t("co.offlineHint")}</p>}
+
+      {health && !health.configured && (
+        <section className="rounded-2xl border border-[#F0DDA0] bg-[#FFF8E1] p-5 text-sm text-[#5A4300]">
+          <p className="text-base font-bold">{t("co.setup.title")}</p>
+          <p className="mt-1">{t("co.setup.why")}</p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5"><li>{t("co.setup.s1")}</li><li>{t("co.setup.s2")}</li><li>{t("co.setup.s3")}</li></ol>
+        </section>
+      )}
+      {health?.configured && !health.ok && (
+        <section className="rounded-2xl border border-[#EBB5B5] bg-[#FDECEC] p-5 text-sm text-[#7A1F1F]">
+          <p className="text-base font-bold">{t("co.fail.title")}</p>
+          <p className="mt-1 font-mono text-xs">{health.error?.status ? `${health.error.status}: ` : ""}{health.error?.message}</p>
+          <p className="mt-2">{t("co.fail.hint")}</p>
+          {health.suggestions && health.suggestions.length > 0 && (<><p className="mt-2 font-semibold">{t("co.fail.models")}</p><p className="mt-1 font-mono text-xs">{health.suggestions.join("   ")}</p></>)}
+        </section>
+      )}
+      {health?.ok && <p className="text-xs font-semibold text-[#14532D]">{t("co.ok", { m: health.model ?? "" })}</p>}
+      {aiErr && <p className="rounded-lg bg-[#FFF8E1] px-3 py-2 text-xs text-[#5A4300]">{t("co.lastErr", { e: aiErr })}</p>}
 
       {voiceOpen && (
         <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
