@@ -29,7 +29,7 @@ const RULES: Rule[] = [
 export function ruleCheck(text: string): Check {
   let corrected = text; const corrections: Correction[] = [];
   for (const r of RULES) {
-    const m = [...corrected.matchAll(new RegExp(r.re.source, r.re.flags.replace("g", "")))][0];
+    const m = corrected.match(new RegExp(r.re.source, r.re.flags.replace("g", "")));
     if (!m || corrections.length >= 5) continue;
     const right = r.fix(m as RegExpMatchArray);
     corrections.push({ wrong: m[0].trim(), right: right.trim(), topic: r.topic, why: r.why, whyBn: r.whyBn });
