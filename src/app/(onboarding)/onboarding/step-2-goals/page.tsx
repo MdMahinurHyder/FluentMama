@@ -2,37 +2,28 @@
 import { useRouter } from "next/navigation";
 import StepShell from "@/components/onboarding/StepShell";
 import OptionCard from "@/components/onboarding/OptionCard";
+import { useI18n } from "@/components/i18n/LangProvider";
 import { useOnboarding } from "@/store/onboardingStore";
 
-const GOALS = [
-  { v: "Job interviews", d: "Speak clearly and confidently at work." },
-  { v: "IELTS or study abroad", d: "Prepare for exams and university life." },
-  { v: "Daily conversation", d: "Chat comfortably with friends and strangers." },
-  { v: "Travel", d: "Handle trips, hotels and directions." },
-];
-const TIME = [
-  { m: 10, n: "Casual", d: "10 minutes a day" },
-  { m: 20, n: "Steady", d: "20 minutes a day" },
-  { m: 40, n: "Keen", d: "40 minutes a day" },
-  { m: 60, n: "Intense", d: "60 minutes a day" },
-];
+const GOALS = ["Job interviews", "IELTS or study abroad", "Daily conversation", "Travel"];
+const TIMES = [10, 20, 40, 60];
 
 export default function Step2() {
   const router = useRouter();
+  const { t } = useI18n();
   const { goal, minutes, set } = useOnboarding();
   return (
-    <StepShell title="What do you want to learn, and how much time do you have?" subtitle="We use this to shape your daily missions."
-      backHref="/onboarding/step-1-level" canContinue={Boolean(goal && minutes)} onContinue={() => router.push("/onboarding/step-3-hobbies")}>
+    <StepShell title={t("ob.s2.title")} subtitle={t("ob.s2.sub")} backHref="/onboarding/step-1-level" canContinue={Boolean(goal && minutes)} onContinue={() => router.push("/onboarding/step-3-hobbies")}>
       <div>
-        <p className="mb-3 text-sm font-semibold text-ink">My main goal</p>
-        <div role="radiogroup" aria-label="Goal" className="space-y-2.5">
-          {GOALS.map((g) => <OptionCard key={g.v} title={g.v} desc={g.d} selected={goal === g.v} onClick={() => set({ goal: g.v })} />)}
+        <p className="mb-3 text-sm font-semibold text-ink">{t("ob.goal")}</p>
+        <div role="radiogroup" aria-label={t("ob.goal")} className="space-y-2.5">
+          {GOALS.map((g, i) => <OptionCard key={g} title={t(`g.${i}`)} desc={t(`g.${i}d`)} selected={goal === g} onClick={() => set({ goal: g })} />)}
         </div>
       </div>
       <div>
-        <p className="mb-3 text-sm font-semibold text-ink">Time I can give each day</p>
-        <div role="radiogroup" aria-label="Daily time" className="grid gap-2.5 sm:grid-cols-2">
-          {TIME.map((t) => <OptionCard key={t.m} title={t.n} desc={t.d} selected={minutes === t.m} onClick={() => set({ minutes: t.m })} />)}
+        <p className="mb-3 text-sm font-semibold text-ink">{t("ob.time")}</p>
+        <div role="radiogroup" aria-label={t("ob.time")} className="grid gap-2.5 sm:grid-cols-2">
+          {TIMES.map((m) => <OptionCard key={m} title={t(`tm.${m}`)} desc={t(`tm.${m}d`)} selected={minutes === m} onClick={() => set({ minutes: m })} />)}
         </div>
       </div>
     </StepShell>

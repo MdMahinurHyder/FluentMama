@@ -1,5 +1,6 @@
-import PagePlaceholder from "@/components/layout/PagePlaceholder";
+import { redirect } from "next/navigation";
 
+// Old page: now merged into a new page.
 export default function Page() {
-  return <PagePlaceholder href="/conversations" />;
+  redirect("/coach");
 }

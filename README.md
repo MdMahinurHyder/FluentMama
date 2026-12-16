@@ -39,9 +39,9 @@ FluentMama helps native Bengali speakers learn spoken English through interactiv
 | English / Bangla interface with a language toggle | Working |
 | Home dashboard | Working (level, XP, daily target, streak and recent game come from your saved Arena progress) |
 | **AI Coach**: Ask, Role-play and Speak modes with a proofreader and voice | Working (AI key optional, see below) |
-| **Learning Arena**: six games, five levels, XP, daily target and level-up | On Progress( Almost done) |
+| **Learning Arena**: six games, five levels, XP, daily target and level-up | Working |
 | **Learning Words**: search words, meanings and usage | Working |
-| **Mistakes**: why each mistake happened, saved once with a repeat counter | On Progress( Almost done) |
+| **Mistakes**: why each mistake happened, saved once with a repeat counter | Working |
 | Old pages: AI Tutor, Conversations, Voice Coach, Learning Worlds | Merged: they redirect to the AI Coach or Learning Words |
 | FastAPI backend and ML engine | Planned |
 

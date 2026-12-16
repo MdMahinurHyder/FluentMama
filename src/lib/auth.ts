@@ -2,7 +2,7 @@ import { supabase } from "./supabase";
 
 type Pusher = { push: (path: string) => void };
 
-// After any login/signup: new users go to onboarding, returning users go to the app.
+// After any login or signup: new users go to onboarding, returning users go to the app.
 export async function routeAfterAuth(router: Pusher) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return router.push("/login");
@@ -11,8 +11,5 @@ export async function routeAfterAuth(router: Pusher) {
 }
 
 export async function signInWithGoogle() {
-  return supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${window.location.origin}/auth/callback` },
-  });
+  return supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } });
 }
